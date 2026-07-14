@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SimplifyYours.ApiGateway/SimplifyYours.ApiGateway.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SimplifyYours.ApiGateway.Tests/SimplifyYours.ApiGateway.Tests.csproj" />
+  </Folder>
+</Solution>
