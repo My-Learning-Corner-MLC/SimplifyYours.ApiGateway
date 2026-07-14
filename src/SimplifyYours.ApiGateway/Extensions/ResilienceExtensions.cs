@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.Http.Resilience;
 using SimplifyYours.ApiGateway.Infrastructure;
 using Yarp.ReverseProxy.Forwarder;
@@ -6,6 +7,9 @@ namespace SimplifyYours.ApiGateway.Extensions;
 
 internal static class ResilienceExtensions
 {
+    private static readonly HashSet<HttpMethod> IdempotentMethods =
+        [HttpMethod.Get, HttpMethod.Head, HttpMethod.Options];
+
     internal static IServiceCollection AddGatewayResilience(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -22,6 +26,25 @@ internal static class ResilienceExtensions
                 options.TotalRequestTimeout.Timeout = totalTimeout;
                 options.AttemptTimeout.Timeout = attemptTimeout;
                 options.Retry.MaxRetryAttempts = maxRetries;
+                // Only retry idempotent methods — POST/PUT/PATCH/DELETE retry would duplicate mutations
+                options.Retry.ShouldHandle = args =>
+                {
+                    var method = args.Outcome.Result?.RequestMessage?.Method;
+                    if (method is not null && !IdempotentMethods.Contains(method))
+                        return ValueTask.FromResult(false);
+
+                    if (args.Outcome.Exception is not null)
+                        return ValueTask.FromResult(true);
+
+                    var status = args.Outcome.Result?.StatusCode;
+                    return ValueTask.FromResult(status is
+                        HttpStatusCode.RequestTimeout or
+                        HttpStatusCode.TooManyRequests or
+                        HttpStatusCode.InternalServerError or
+                        HttpStatusCode.BadGateway or
+                        HttpStatusCode.ServiceUnavailable or
+                        HttpStatusCode.GatewayTimeout);
+                };
             });
 
         services.AddSingleton<IForwarderHttpClientFactory, ResilientForwarderHttpClientFactory>();

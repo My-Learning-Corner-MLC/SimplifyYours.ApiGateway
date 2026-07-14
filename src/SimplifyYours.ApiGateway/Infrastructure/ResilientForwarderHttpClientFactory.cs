@@ -9,7 +9,12 @@ internal sealed class ResilientForwarderHttpClientFactory(IHttpMessageHandlerFac
 
     public HttpMessageInvoker CreateClient(ForwarderHttpClientContext context)
     {
+        // Return existing invoker unchanged on no-op config reloads to preserve connection pools
+        if (context.OldClient is not null && context.NewConfig == context.OldConfig)
+            return context.OldClient;
+
         var handler = handlerFactory.CreateHandler(ClientName);
-        return new HttpMessageInvoker(handler, disposeHandler: true);
+        // disposeHandler: false — IHttpMessageHandlerFactory manages handler lifetime and connection pooling
+        return new HttpMessageInvoker(handler, disposeHandler: false);
     }
 }

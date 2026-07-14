@@ -1,3 +1,4 @@
+using OpenTelemetry.Instrumentation.AspNetCore;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Serilog;
@@ -32,14 +33,7 @@ internal static class ObservabilityExtensions
     {
         app.UseSerilogRequestLogging(options =>
         {
-            options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
-            {
-                var redactedQuery = SensitiveDataRedactor.RedactQueryString(
-                    httpContext.Request.QueryString.Value);
-                diagnosticContext.Set("QueryString", redactedQuery);
-                diagnosticContext.Set("RequestPath",
-                    httpContext.Request.Path + redactedQuery);
-            };
+            options.EnrichDiagnosticContext = EnrichWithRedactedRequest;
         });
 
         return app;
@@ -58,8 +52,31 @@ internal static class ObservabilityExtensions
             .WithTracing(tracing =>
             {
                 tracing
-                    .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation();
+                    .AddAspNetCoreInstrumentation(options =>
+                    {
+                        // Strip sensitive query params from span url.full attribute
+                        options.EnrichWithHttpRequest = (activity, request) =>
+                        {
+                            var redacted = SensitiveDataRedactor.RedactQueryString(
+                                request.QueryString.Value);
+                            activity.SetTag("url.query", redacted);
+                        };
+                    })
+                    .AddHttpClientInstrumentation(options =>
+                    {
+                        // Strip sensitive query params from outbound span url.full attribute
+                        options.EnrichWithHttpRequestMessage = (activity, request) =>
+                        {
+                            if (request.RequestUri is not null)
+                            {
+                                var redacted = SensitiveDataRedactor.RedactQueryString(
+                                    request.RequestUri.Query);
+                                activity.SetTag("url.query", redacted);
+                                activity.SetTag("url.full",
+                                    request.RequestUri.GetLeftPart(UriPartial.Path) + redacted);
+                            }
+                        };
+                    });
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                     tracing.AddOtlpExporter(options =>
@@ -67,5 +84,15 @@ internal static class ObservabilityExtensions
             });
 
         return services;
+    }
+
+    private static void EnrichWithRedactedRequest(
+        IDiagnosticContext diagnosticContext,
+        HttpContext httpContext)
+    {
+        var redactedQuery = SensitiveDataRedactor.RedactQueryString(
+            httpContext.Request.QueryString.Value);
+        diagnosticContext.Set("QueryString", redactedQuery);
+        diagnosticContext.Set("RequestPath", httpContext.Request.Path + redactedQuery);
     }
 }

@@ -14,11 +14,8 @@ internal sealed class YarpDestinationHealthCheck(IProxyStateLookup proxyState) :
 
         foreach (var cluster in proxyState.GetClusters())
         {
-            var unhealthy = cluster.DestinationsState.AllDestinations
-                .Where(d => d.Health.Passive == DestinationHealth.Unhealthy)
-                .ToList();
-
-            if (unhealthy.Count > 0)
+            if (cluster.DestinationsState.AllDestinations
+                    .Any(d => d.Health.Passive == DestinationHealth.Unhealthy))
                 unhealthyClusters.Add(cluster.ClusterId);
         }
 

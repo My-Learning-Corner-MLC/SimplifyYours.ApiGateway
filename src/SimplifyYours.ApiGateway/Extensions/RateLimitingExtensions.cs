@@ -1,4 +1,3 @@
-using System.Net;
 using System.Threading.RateLimiting;
 
 namespace SimplifyYours.ApiGateway.Extensions;
@@ -26,7 +25,8 @@ internal static class RateLimitingExtensions
 
             options.AddPolicy(PolicyName, context =>
             {
-                var ip = context.Connection.RemoteIpAddress;
+                // Use string key so null RemoteIpAddress (Unix socket, forwarded paths) falls back safely
+                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
                 return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = permitLimit,
