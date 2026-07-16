@@ -28,7 +28,7 @@ internal sealed partial class CorrelationIdMiddleware(RequestDelegate next)
         }
     }
 
-    private static string ResolveCorrelationId(HttpContext context)
+    internal static string ResolveCorrelationId(HttpContext context)
     {
         if (context.Request.Headers.TryGetValue(HeaderName, out var inbound))
         {

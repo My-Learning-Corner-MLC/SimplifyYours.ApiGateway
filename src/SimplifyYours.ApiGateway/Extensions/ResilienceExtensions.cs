@@ -10,6 +10,16 @@ internal static class ResilienceExtensions
     private static readonly HashSet<HttpMethod> IdempotentMethods =
         [HttpMethod.Get, HttpMethod.Head, HttpMethod.Options];
 
+    private static readonly HashSet<HttpStatusCode> RetryableStatusCodes =
+    [
+        HttpStatusCode.RequestTimeout,
+        HttpStatusCode.TooManyRequests,
+        HttpStatusCode.InternalServerError,
+        HttpStatusCode.BadGateway,
+        HttpStatusCode.ServiceUnavailable,
+        HttpStatusCode.GatewayTimeout
+    ];
+
     internal static IServiceCollection AddGatewayResilience(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -26,29 +36,26 @@ internal static class ResilienceExtensions
                 options.TotalRequestTimeout.Timeout = totalTimeout;
                 options.AttemptTimeout.Timeout = attemptTimeout;
                 options.Retry.MaxRetryAttempts = maxRetries;
-                // Only retry idempotent methods — POST/PUT/PATCH/DELETE retry would duplicate mutations
-                options.Retry.ShouldHandle = args =>
-                {
-                    var method = args.Outcome.Result?.RequestMessage?.Method;
-                    if (method is not null && !IdempotentMethods.Contains(method))
-                        return ValueTask.FromResult(false);
-
-                    if (args.Outcome.Exception is not null)
-                        return ValueTask.FromResult(true);
-
-                    var status = args.Outcome.Result?.StatusCode;
-                    return ValueTask.FromResult(status is
-                        HttpStatusCode.RequestTimeout or
-                        HttpStatusCode.TooManyRequests or
-                        HttpStatusCode.InternalServerError or
-                        HttpStatusCode.BadGateway or
-                        HttpStatusCode.ServiceUnavailable or
-                        HttpStatusCode.GatewayTimeout);
-                };
+                options.Retry.ShouldHandle = args => ValueTask.FromResult(
+                    ShouldRetry(args.Outcome.Result?.RequestMessage?.Method,
+                        args.Outcome.Exception,
+                        args.Outcome.Result?.StatusCode));
             });
 
         services.AddSingleton<IForwarderHttpClientFactory, ResilientForwarderHttpClientFactory>();
 
         return services;
+    }
+
+    // Only retry idempotent methods — POST/PUT/PATCH/DELETE retry would duplicate mutations
+    internal static bool ShouldRetry(HttpMethod? method, Exception? exception, HttpStatusCode? statusCode)
+    {
+        if (method is not null && !IdempotentMethods.Contains(method))
+            return false;
+
+        if (exception is not null)
+            return true;
+
+        return statusCode is not null && RetryableStatusCodes.Contains(statusCode.Value);
     }
 }

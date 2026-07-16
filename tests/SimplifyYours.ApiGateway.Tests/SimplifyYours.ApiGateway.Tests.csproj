@@ -5,6 +5,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+
+    <!-- Excludes pure host/DI wiring with no branching logic of our own — just calls
+         into framework builder methods (AddCors, UseSerilog, AddOpenTelemetry). Not
+         meaningfully unit-testable without a full WebApplicationFactory integration
+         test. All hand-written logic (redaction, correlation-id validation, retry
+         predicate, health aggregation, forwarder factory) is tested directly. -->
+    <ExcludeByFile>**/Program.cs,**/Extensions/CorsExtensions.cs,**/Extensions/ObservabilityExtensions.cs</ExcludeByFile>
   </PropertyGroup>
 
   <ItemGroup>

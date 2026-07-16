@@ -25,8 +25,7 @@ internal static class RateLimitingExtensions
 
             options.AddPolicy(PolicyName, context =>
             {
-                // Use string key so null RemoteIpAddress (Unix socket, forwarded paths) falls back safely
-                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var ip = ResolvePartitionKey(context);
                 return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = permitLimit,
@@ -39,4 +38,8 @@ internal static class RateLimitingExtensions
 
         return services;
     }
+
+    // Use string key so null RemoteIpAddress (Unix socket, forwarded paths) falls back safely
+    internal static string ResolvePartitionKey(HttpContext context) =>
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 }
