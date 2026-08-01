@@ -166,7 +166,13 @@ code/infra/api-gateway/
 tests/SimplifyYours.ApiGateway.Tests/     # xUnit redaction tests
 ```
 
+## Run in Docker
+
+This repo has a `Dockerfile` for containerized local dev, but it's meant to run
+as part of the full stack — see `code/infra/local-dev` for the orchestration
+compose (Postgres, Kafka, all four services, real HTTPS between containers).
+
 ## Deferred (future features)
 
-Dockerfile, local-Kubernetes manifests, GitHub Actions CI, and edge JWT validation are
-intentionally out of scope for this scaffold and tracked separately.
+Local-Kubernetes manifests and edge JWT validation are intentionally out of
+scope for this scaffold and tracked separately.
