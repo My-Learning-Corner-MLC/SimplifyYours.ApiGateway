@@ -25,17 +25,13 @@ via YARP transforms (config-only — no code):
 | -------------------------------- | ------------------ | --------------------------- | ---------------- |
 | `/api/v1/identities/{**rest}`    | `IdentityCluster`  | `https://localhost:15200`   | `/auth/{**rest}` |
 | `/api/v1/events/{**rest}`        | `EventCluster`     | `http://localhost:15101`    | `/events/{**rest}` |
-| `/api/v1/guests/{**rest}`        | `GuestCluster`     | `http://localhost:15301`    | `/{**rest}` (no rename — see note) |
+| `/api/v1/guests/{**rest}`        | `GuestCluster`     | `http://localhost:15301`    | `/guests/{**rest}` |
+| `/api/v1/seats/{**rest}`         | `GuestCluster`     | `http://localhost:15301`    | `/seats/{**rest}` |
 
-> **Why `GuestRoute` doesn't rename the path**: identity-service and
-> event-service each group their real endpoints under one prefix
-> (`/auth/*`, `/events/*`), so the gateway can cleanly rewrite
-> `/api/v1/{service}/*` to `/{prefix}/*`. guest-management-service doesn't
-> — its endpoints are `/guest`, `/guests/query`, `/seating/*`, and `/ping`,
-> with no common wrapper. `GuestRoute` only strips the
-> `/api/v1/guests` prefix and passes the remainder through unchanged, so
-> `/api/v1/guests/guest` → `/guest`, `/api/v1/guests/guests/query` →
-> `/guests/query`, `/api/v1/guests/seating` → `/seating`, etc.
+`GuestCluster` has two routes because guest-management-service serves two
+distinct resource groups — `/guests/*` (guest CRUD) and `/seats/*`
+(table/seat layout) — each with its own clean 1:1 prefix rewrite, same
+pattern as `IdentityCluster`/`EventCluster`.
 
 Operational endpoints (served by the gateway itself, never proxied, never rate-limited):
 
