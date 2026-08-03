@@ -175,8 +175,11 @@ tests/SimplifyYours.ApiGateway.Tests/     # xUnit redaction tests
 ## Run in Docker
 
 This repo has a `Dockerfile` for containerized local dev, but it's meant to run
-as part of the full stack — see `code/infra/local-dev` for the orchestration
-compose (Postgres, Kafka, all four services, real HTTPS between containers).
+as part of the application stack — see `code/infra/local-dev` for the orchestration
+compose (identity-service, event-service, guest-management-service, api-gateway,
+real HTTPS between containers). That stack connects to Postgres and Kafka running
+in a separate `code/infra/shared-infrastructure` stack, which must be started
+first — see that repo's README for the startup order.
 
 ## Deferred (future features)
 
