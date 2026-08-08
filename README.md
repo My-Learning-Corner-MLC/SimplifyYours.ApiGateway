@@ -48,16 +48,16 @@ Operational endpoints (served by the gateway itself, never proxied, never rate-l
 ```bash
 cd code/infra/api-gateway
 dotnet run --project src/SimplifyYours.ApiGateway
-# Dev default: http://localhost:5262  (see Properties/launchSettings.json)
+# Dev default: https://localhost:5000  (see Properties/launchSettings.json)
 ```
 
 Smoke tests (with a downstream service running):
 
 ```bash
-curl http://localhost:5262/                      # SimplifyYours API Gateway
-curl http://localhost:5262/health/live           # Healthy
-curl http://localhost:5262/health/ready          # Healthy
-curl -i http://localhost:5262/api/v1/events      # proxied to event-service /events
+curl http://localhost:5000/                      # SimplifyYours API Gateway
+curl http://localhost:5000/health/live           # Healthy
+curl http://localhost:5000/health/ready          # Healthy
+curl -i http://localhost:5000/api/v1/events      # proxied to event-service /events
 ```
 
 ### Build & test
