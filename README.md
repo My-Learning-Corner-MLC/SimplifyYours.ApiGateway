@@ -87,18 +87,24 @@ environment-specific values are provided at deploy time.
 
 ### Observability
 
-- **Logging:** Serilog structured JSON to the console. Every request carries a
+- **Logging:** Serilog structured JSON to the console, always. Every request carries a
   correlation id (`X-Correlation-Id` — reused from inbound or generated, echoed on the
-  response, and forwarded downstream).
+  response, and forwarded downstream). When an OTLP endpoint is configured (see below),
+  the same logs are also exported there via `Serilog.Sinks.OpenTelemetry`.
 - **Tracing:** OpenTelemetry (ASP.NET Core + HttpClient) exports via OTLP. Point it at the
   local Aspire Dashboard to see gateway → downstream traces:
 
   ```bash
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:18889 \
+  OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:18890 \
+  OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
     dotnet run --project src/SimplifyYours.ApiGateway
   ```
 
-  When no endpoint is configured, the gateway starts normally and simply does not export.
+  When no endpoint is configured, the gateway starts normally and simply does not export —
+  this applies to both logging and tracing. `OTEL_EXPORTER_OTLP_HEADERS` (e.g.
+  `x-otlp-api-key=...` for the Aspire Dashboard's API-key auth mode) and
+  `OTEL_EXPORTER_OTLP_PROTOCOL` (`http/protobuf` or `grpc`, defaults to `http/protobuf`)
+  apply to both exporters too.
 
 ---
 
