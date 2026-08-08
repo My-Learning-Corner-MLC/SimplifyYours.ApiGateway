@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+
+    <!-- Excludes pure host/DI wiring with no branching logic of our own — just calls
+         into framework builder methods (AddCors, UseSerilog, AddOpenTelemetry). Not
+         meaningfully unit-testable without a full WebApplicationFactory integration
+         test. All hand-written logic (redaction, correlation-id validation, retry
+         predicate, health aggregation, forwarder factory) is tested directly. -->
+    <ExcludeByFile>**/Program.cs,**/Extensions/CorsExtensions.cs,**/Extensions/ObservabilityExtensions.cs</ExcludeByFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="coverlet.msbuild" Version="6.0.4">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SimplifyYours.ApiGateway\SimplifyYours.ApiGateway.csproj" />
+  </ItemGroup>
+
+</Project>

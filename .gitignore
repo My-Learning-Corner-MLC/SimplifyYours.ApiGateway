@@ -1,0 +1,26 @@
+# Build outputs
+**/bin/
+**/obj/
+TestResults/
+
+# User-specific VS files
+*.user
+*.suo
+.vs/
+
+# Rider
+.idea/
+
+# macOS
+.DS_Store
+**/.DS_Store
+
+# NuGet
+*.nupkg
+*.snupkg
+nuget.config
+
+# Environment / secrets
+.env
+.env.local
+appsettings.local.json

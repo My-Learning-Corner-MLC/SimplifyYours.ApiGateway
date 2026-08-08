@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/.git/
+**/.claude/
+**/.vs/
+**/.idea/
+tests/
+TestResults/
+README.md
